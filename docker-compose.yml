@@ -50,6 +50,11 @@ services:
       traefik.http.routers.wiesentileserver.rule: Host(`tiles.portal-streuobst.de`)
       traefik.http.routers.wiesentileserver.tls.certresolver: letsencrypt
       traefik.http.routers.wiesentileserver.tls: true
+      traefik.http.routers.wiesentileserver.middlewares: wiesentileserver-cache
+      # tileserver-gl sends no Cache-Control, so browsers derive a cache time
+      # from Last-Modified (= server start) and may keep tiles for weeks
+      # without asking. Limit that to one hour so new data shows up promptly.
+      traefik.http.middlewares.wiesentileserver-cache.headers.customresponseheaders.Cache-Control: public, max-age=3600
       traefik.http.services.wiesentileserver.loadbalancer.server.port: 8080
     restart: unless-stopped
     volumes:

@@ -46,12 +46,27 @@ pip install -r requirements.txt
 python process_streuobstwiesen.py
 ```
 
-Für einen automatischen Lauf kann `setup_cron.sh` verwendet werden.
+### Server-Lauf per Cron
+
+Auf dem Server startet der root-Cron `run_pipeline.sh`:
+
+```
+30 2 * * 1 /srv/data-streuobst/run_pipeline.sh >> /srv/data-streuobst/logs/cron.log 2>&1
+```
+
+Das Skript lässt die Pipeline im Vordergrund laufen und startet danach den
+Tileserver der Web-App neu. tileserver-gl öffnet die MBTiles nur beim Start und
+liefert sonst weiter die alte, bereits ersetzte Datei aus. Anschließend prüft
+es, ob der Tileserver die neue Datei offen hat und ob nur ein Container den
+Traefik-Router `wiesentileserver` bedient. Den Pfad zur Web-App
+(`WEB_DEPLOY_PATH`) schreibt das Deployment in die `.env`.
+
+Das Deployment selbst startet keinen Pipeline-Lauf, es aktualisiert nur Dateien
+und Image.
 
 ### Compose
 
-`docker-compose.yml` beschreibt den Server-Lauf und nutzt das Image aus der Registry —
-so startet ihn auch der Cron auf dem Server (`docker compose up -d`).
+`docker-compose.yml` beschreibt den Server-Lauf und nutzt das Image aus der Registry.
 
 Für einen lokalen Build muss `docker-compose.local.yml` explizit dazugeladen werden.
 Sie heißt bewusst nicht `docker-compose.override.yml`, weil Compose diese sonst

@@ -72,11 +72,18 @@ jobs:
 
             # Statistiken sollen direkt im Datenverzeichnis der Web-App landen.
             # Neu schreiben statt anhaengen, da .env root gehoeren kann.
-            grep -v '^PORTAL_DATA_DIR=' .env 2>/dev/null > .env.new || true
+            # WEB_DEPLOY_PATH braucht run_pipeline.sh, um danach den Tileserver
+            # der Web-App neu zu starten.
+            grep -vE '^(PORTAL_DATA_DIR|WEB_DEPLOY_PATH)=' .env 2>/dev/null > .env.new || true
             echo "PORTAL_DATA_DIR=$WEB_DEPLOY_PATH/data" >> .env.new
+            echo "WEB_DEPLOY_PATH=$WEB_DEPLOY_PATH" >> .env.new
             mv -f .env.new .env
 
             echo "$DOCKER_REGISTRY_PASSWORD" | docker login "$REGISTRY" -u "$DOCKER_REGISTRY_USERNAME" --password-stdin
             docker pull "$REGISTRY/$IMAGE_NAME:latest" || true
-            docker compose up -d --remove-orphans
+            # Container mit neuem Image und neuer .env anlegen, aber nicht starten:
+            # "up" wuerde bei jedem Deploy einen kompletten Pipeline-Lauf ohne
+            # Tileserver-Neustart ausloesen. Gestartet wird per Cron ueber
+            # run_pipeline.sh.
+            docker compose create --remove-orphans
             echo "✅ Environment setup complete"

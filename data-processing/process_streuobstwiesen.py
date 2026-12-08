@@ -818,11 +818,14 @@ def create_vector_tiles(orchards_file: Path, streuobstwiesen_file: Path, trees_f
     # Temp MBTiles files for each zoom range
     low_zoom_mbtiles = output_file.with_name('_low_zoom.mbtiles')
     high_zoom_mbtiles = output_file.with_name('_high_zoom.mbtiles')
+    # The merged result is written here first and only moved onto output_file
+    # once it is complete, so the tileserver never opens a half-written file.
+    merged_mbtiles = output_file.with_name('_merged.mbtiles')
 
     all_temp_files = [
         wiesen_temp, streuobstwiesen_temp, baeume_temp,
         wiesen_buffered_temp, streuobstwiesen_buffered_temp,
-        low_zoom_mbtiles, high_zoom_mbtiles,
+        low_zoom_mbtiles, high_zoom_mbtiles, merged_mbtiles,
     ]
 
     try:
@@ -921,7 +924,7 @@ def create_vector_tiles(orchards_file: Path, streuobstwiesen_file: Path, trees_f
         # Step 3: Merge both zoom ranges into a single MBTiles
         tile_join_cmd = [
             "tile-join",
-            "-o", str(output_file),
+            "-o", str(merged_mbtiles),
             "--force",
             str(low_zoom_mbtiles),
             str(high_zoom_mbtiles),
@@ -929,16 +932,27 @@ def create_vector_tiles(orchards_file: Path, streuobstwiesen_file: Path, trees_f
         if not run_command(tile_join_cmd, "Merging low and high zoom tiles with tile-join"):
             return False
 
-        # Remove generator_options from metadata (contains full CLI with file paths)
-        if output_file.exists():
-            try:
-                conn = sqlite3.connect(str(output_file))
-                conn.execute("DELETE FROM metadata WHERE name = 'generator_options'")
-                conn.commit()
-                conn.close()
-                logger.info("Removed generator_options from MBTiles metadata")
-            except Exception as e:
-                logger.warning(f"Could not remove generator_options from metadata: {e}")
+        # Adjust metadata before the file goes live: drop generator_options
+        # (contains full CLI with file paths) and record the processing date,
+        # which the map shows via the TileJSON.
+        last_updated = datetime.now().strftime('%Y-%m-%d')
+        try:
+            conn = sqlite3.connect(str(merged_mbtiles))
+            conn.execute("DELETE FROM metadata WHERE name = 'generator_options'")
+            conn.execute(
+                "INSERT OR REPLACE INTO metadata (name, value) VALUES ('last_updated', ?)",
+                (last_updated,)
+            )
+            conn.commit()
+            conn.close()
+            logger.info(f"Updated MBTiles metadata (last_updated: {last_updated})")
+        except Exception as e:
+            logger.warning(f"Could not update MBTiles metadata: {e}")
+
+        # Atomic swap: the running tileserver keeps reading the old file until
+        # it is restarted (see run_pipeline.sh).
+        os.replace(merged_mbtiles, output_file)
+        logger.info(f"Moved merged tiles to {output_file}")
 
         return True
 
@@ -1095,21 +1109,6 @@ def main(dry_run: bool = False):
             if vector_tiles.exists():
                 size_mb = vector_tiles.stat().st_size / (1024 * 1024)
                 logger.info(f"   - Vector tiles size: {size_mb:.1f} MB")
-
-            # Write processing date into MBTiles metadata
-            if vector_tiles.exists():
-                try:
-                    last_updated = datetime.now().strftime('%Y-%m-%d')
-                    conn = sqlite3.connect(vector_tiles)
-                    conn.execute(
-                        "INSERT OR REPLACE INTO metadata (name, value) VALUES ('last_updated', ?)",
-                        (last_updated,)
-                    )
-                    conn.commit()
-                    conn.close()
-                    logger.info(f"   ✅ Processing date written to MBTiles metadata: {last_updated}")
-                except Exception as e:
-                    logger.warning(f"   ⚠️  Could not write processing date to MBTiles: {e}")
 
             # Generate statistics
             logger.info("📈 Generating statistics...")
