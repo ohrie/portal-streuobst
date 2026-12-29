@@ -788,7 +788,7 @@ def create_buffered_geojson(input_file: Path, output_file: Path, buffer_m: float
         gdf_proj = gdf.to_crs("EPSG:25832")
         gdf_proj = gdf_proj.copy()
         gdf_proj['geometry'] = gdf_proj.buffer(buffer_m)
-        dissolved_geom = gdf_proj.unary_union
+        dissolved_geom = gdf_proj.union_all()
         dissolved = gpd.GeoDataFrame(geometry=[dissolved_geom], crs="EPSG:25832").explode(index_parts=False).reset_index(drop=True)
         dissolved = dissolved.to_crs("EPSG:4326")
         dissolved.to_file(output_file, driver='GeoJSON')

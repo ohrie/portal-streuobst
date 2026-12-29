@@ -94,7 +94,7 @@ GET /api/trees/{osm_id}
 - Mehrere Flächen können gleichzeitig angefragt werden
 
 ```bash
-curl http://localhost:8000/api/trees/a46301568
+curl http://localhost:8000/api/trees/a542947232
 ```
 
 
