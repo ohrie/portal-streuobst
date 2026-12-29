@@ -14,7 +14,7 @@ def show_usage():
     print("=" * 50)
     print()
     print("USAGE:")
-    print("  python process_streuobstwiesen.py [OPTIONS]")
+    print("  uv run process_streuobstwiesen.py [OPTIONS]")
     print()
     print("OPTIONS:")
     print("  --dry-run, --test    Run pipeline without downloading/processing data")
@@ -22,13 +22,13 @@ def show_usage():
     print()
     print("EXAMPLES:")
     print("  # Test the pipeline")
-    print("  python process_streuobstwiesen.py --dry-run")
+    print("  uv run process_streuobstwiesen.py --dry-run")
     print()
     print("  # Run full processing (downloads ~3.5GB)")
-    print("  python process_streuobstwiesen.py")
+    print("  uv run process_streuobstwiesen.py")
     print()
     print("  # Test with small Hamburg dataset")
-    print("  python test_hamburg.py")
+    print("  uv run test_hamburg.py")
     print()
     print("SETUP:")
     print("  # Initial setup")
@@ -53,7 +53,7 @@ def check_environment():
     print("-" * 20)
     
     # Check virtual environment
-    venv_dir = Path(__file__).parent / "venv"
+    venv_dir = Path(__file__).parent / ".venv"
     if venv_dir.exists():
         print("✅ Virtual environment: Found")
     else:

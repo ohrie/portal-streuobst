@@ -35,11 +35,11 @@ tree-detection/
 ## CLI
 
 ```bash
-# Venv aktivieren
-source venv/bin/activate
+# Abhängigkeiten installieren (legt .venv an)
+uv sync --locked
 
 # Baumdetektion für eine bbox (lokale Kacheln müssen vorhanden sein)
-python trees_detection.py --bbox "9.426,49.274,9.482,49.328"
+uv run trees_detection.py --bbox "9.426,49.274,9.482,49.328"
 ```
 
 | Option | Standard | Beschreibung |
@@ -66,9 +66,8 @@ Der Server liefert Bäume per OSM-ID. Kacheln werden bei Bedarf automatisch von 
 ### Lokal starten
 
 ```bash
-source venv/bin/activate
-pip install -r requirements.api.txt
-uvicorn api:app --host 0.0.0.0 --port 8000
+uv sync --locked
+uv run uvicorn api:app --host 0.0.0.0 --port 8000
 ```
 
 ### Via Docker
@@ -100,6 +99,8 @@ curl http://localhost:8000/api/trees/a46301568
 
 
 ## Abhängigkeiten
+
+Verwaltet mit [uv](https://docs.astral.sh/uv/) (`pyproject.toml`, `uv.lock`):
 
 - `rasterio` — GeoTIFF-Handling
 - `scikit-image` — LoG Blob-Detektion

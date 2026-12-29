@@ -200,7 +200,7 @@ def _download_and_resample_dom20(e_km: int, n_km: int, dom1_dir: Path) -> Path |
         from rasterio.enums import Resampling
         from rasterio.transform import from_origin
     except ImportError:
-        logger.error("rasterio fehlt. Venv aktivieren: source venv/bin/activate")
+        logger.error("rasterio fehlt. Umgebung installieren: uv sync")
         return None
 
     dest_1m = dom1_dir / f"dom1_by_{e_km}_{n_km}.tif"

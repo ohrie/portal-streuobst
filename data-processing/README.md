@@ -31,19 +31,17 @@ chmod +x run_docker.sh
 ./run_docker.sh
 ```
 
-Manuell auf Ubuntu:
+Manuell auf Ubuntu (Python und Pakete verwaltet [uv](https://docs.astral.sh/uv/getting-started/installation/)):
 
 ```bash
 sudo apt-get update
-sudo apt-get install osmium-tool gdal-bin python3 python3-pip
+sudo apt-get install osmium-tool gdal-bin
 
 git clone https://github.com/felt/tippecanoe.git
 cd tippecanoe && make && sudo make install
 
-python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
-python process_streuobstwiesen.py
+uv sync --locked
+uv run process_streuobstwiesen.py
 ```
 
 ### Server-Lauf per Cron
@@ -81,8 +79,7 @@ docker compose -f docker-compose.yml -f docker-compose.local.yml up --build
 `download_streuobst_routes.py` lädt Wander- und Radwege via SPARQL aus dem DZT Knowledge Graph und speichert sie als GeoJSON in `output/`. Voraussetzung: `DZT_API_KEY` in `.env`.
 
 ```bash
-source venv/bin/activate
-python download_streuobst_routes.py [--search TEXT] [--search-field name|description|keywords|publisher] [--test]
+uv run download_streuobst_routes.py [--search TEXT] [--search-field name|description|keywords|publisher] [--test]
 ```
 
 `--test` lädt nur 5 Treffer. Ausgabe: `{suchbegriff}_routes.geojson` und `{suchbegriff}_routes_no_geometry.geojson`.
@@ -92,8 +89,7 @@ python download_streuobst_routes.py [--search TEXT] [--search-field name|descrip
 `build_historical_aerial_coverage.py` ermittelt, welche Gebiete der LGL-BW-WMS je Erfassungsjahr tatsächlich abdeckt. Die Capabilities der Dienste melden nur eine BBox für ganz Baden-Württemberg, obwohl pro Jahr jeweils nur ein Teil des Landes beflogen wurde. Das Skript tastet die Dienste deshalb ab: ein GetMap pro Jahr über die BW-Ausdehnung, dann wird der Alphakanal auf ein 1-km-Raster reduziert.
 
 ```bash
-source venv/bin/activate
-python build_historical_aerial_coverage.py [--cell-size 1000] [--out PATH]
+uv run build_historical_aerial_coverage.py [--cell-size 1000] [--out PATH]
 ```
 
 Ausgabe: `web/public/data/historical-aerial-coverage.json` (lauflängenkodiertes Raster, ca. 76 KB). Die Kartenansicht lädt die Datei und blendet Jahre aus, die den aktuellen Ausschnitt nicht abdecken. Nach einer Neudigitalisierung durch das LGL (neue Jahrgänge, nachgelieferte Gebiete) das Skript erneut laufen lassen und die Datei committen.

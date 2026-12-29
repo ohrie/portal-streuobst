@@ -25,7 +25,7 @@ def detect_blobs(
     try:
         from skimage.feature import blob_log
     except ImportError:
-        logger.error("scikit-image fehlt. Run: pip install scikit-image")
+        logger.error("scikit-image fehlt. Umgebung installieren: uv sync")
         sys.exit(1)
 
     arr = chm.copy()

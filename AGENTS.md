@@ -4,7 +4,7 @@ See [README.md](README.md) for project overview, structure, and deployment.
 
 ## Running Code
 
-- **Python**: always use the project's venv — `source env/bin/activate` (or `source tree-detection/venv/bin/activate` for the tree-detection module) before running any Python script or installing packages
+- **Python**: `data-processing/` and `tree-detection/` are separate [uv](https://docs.astral.sh/uv/) projects. Run `uv sync --locked` and `uv run <script>.py` inside the respective directory; change dependencies with `uv add`/`uv remove` (never `pip`) and commit `uv.lock`
 - **Next.js dev server**: `cd web && next dev --webpack` — never use Turbopack
 
 ## Code Conventions

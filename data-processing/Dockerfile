@@ -2,7 +2,7 @@
 # Stage 1: Build tippecanoe from the Felt fork
 # The apt package (tippecanoe) is based on the abandoned mapbox/tippecanoe repo and is outdated.
 # We need felt/tippecanoe (>2.49) for current PMTiles support and bug fixes.
-FROM ubuntu:25.10 AS tippecanoe-builder
+FROM ubuntu:26.04 AS tippecanoe-builder
 
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -20,7 +20,7 @@ RUN git clone --depth 1 \
     && make install PREFIX=/usr/local
 
 # Stage 2: Runtime image (multi-stage keeps it lean, equivalent to slim)
-FROM ubuntu:25.10
+FROM ubuntu:26.04
 
 ENV DEBIAN_FRONTEND=noninteractive
 ENV PYTHONUNBUFFERED=1
@@ -29,8 +29,6 @@ RUN apt-get update && apt-get install -y \
     osmium-tool \
     gdal-bin \
     python3 \
-    python3-pip \
-    python3-venv \
     wget \
     libsqlite3-0 \
     zlib1g \
@@ -44,14 +42,26 @@ COPY --from=tippecanoe-builder \
     /usr/local/bin/tippecanoe-json-tool \
     /usr/local/bin/
 
+# uv manages the Python dependencies in /opt/venv, based on the system Python.
+# Ubuntu 26.04 ships Python 3.14: when changing the base image, adjust
+# .python-version and requires-python as well. Because /opt/venv/bin comes
+# first in PATH, `python3` always uses the uv environment.
+COPY --from=ghcr.io/astral-sh/uv:0.13.15 /uv /usr/local/bin/uv
+ENV UV_PROJECT_ENVIRONMENT=/opt/venv \
+    UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_NO_CACHE=1 \
+    UV_PYTHON_DOWNLOADS=never \
+    PATH="/opt/venv/bin:$PATH"
+
 # Create app directory
 WORKDIR /app
 
-# Copy requirements first for better caching
-COPY requirements.txt .
+# Copy project files first for better caching
+COPY pyproject.toml uv.lock .python-version ./
 
-# Install Python dependencies (use --break-system-packages for Ubuntu 24.04 PEP 668)
-RUN pip3 install --no-cache-dir --break-system-packages -r requirements.txt
+# Install locked Python dependencies
+RUN uv sync --locked --no-dev
 
 # Copy application files
 COPY process_streuobstwiesen.py .
@@ -72,7 +82,8 @@ RUN mkdir -p data temp output
 RUN osmium --version && \
     ogr2ogr --version && \
     tippecanoe --version && \
-    python3 --version
+    python3 --version && \
+    python3 -c "import geopandas, osmium"
 
 # Default command
 CMD ["python3", "process_streuobstwiesen.py"]

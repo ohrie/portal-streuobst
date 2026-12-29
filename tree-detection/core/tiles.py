@@ -41,7 +41,7 @@ def _xyz_to_tif(xyz_path: Path) -> Path:
         import rasterio
         from rasterio.transform import from_origin
     except ImportError:
-        logger.error("rasterio fehlt. Venv aktivieren: source venv/bin/activate")
+        logger.error("rasterio fehlt. Umgebung installieren: uv sync")
         sys.exit(1)
 
     tif_path = xyz_path.with_suffix(".tif")
@@ -146,7 +146,7 @@ def load_mosaic(tile_infos: list, min_e: float, min_n: float, max_e: float, max_
     try:
         import rasterio
     except ImportError:
-        logger.error("rasterio fehlt. Venv aktivieren: source venv/bin/activate")
+        logger.error("rasterio fehlt. Umgebung installieren: uv sync")
         sys.exit(1)
 
     width_px = round(max_e - min_e)

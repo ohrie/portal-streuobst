@@ -14,9 +14,6 @@ sudo apt-get update
 # Install system dependencies
 echo "🔧 Installing system dependencies..."
 sudo apt-get install -y \
-    python3 \
-    python3-pip \
-    python3-venv \
     osmium-tool \
     gdal-bin \
     build-essential \
@@ -40,21 +37,23 @@ else
     echo "✅ tippecanoe already installed"
 fi
 
-# Create Python virtual environment
-echo "🐍 Setting up Python virtual environment..."
-cd "$(dirname "$0")"
-python3 -m venv venv
-source venv/bin/activate
+# Install uv (manages Python itself and all Python dependencies)
+if ! command -v uv &> /dev/null; then
+    echo "📥 Installing uv..."
+    curl -LsSf https://astral.sh/uv/install.sh | sh
+    export PATH="$HOME/.local/bin:$PATH"
+else
+    echo "✅ uv already installed"
+fi
 
-# Install Python dependencies
-echo "📚 Installing Python dependencies..."
-pip install --upgrade pip
-pip install -r requirements.txt
+# Create the virtual environment (.venv) and install locked dependencies
+echo "🐍 Installing Python dependencies..."
+cd "$(dirname "$0")"
+uv sync --locked
 
 echo "✅ Setup completed successfully!"
 echo ""
 echo "To run the data processing pipeline:"
-echo "1. Activate the virtual environment: source venv/bin/activate"
-echo "2. Run the script: python process_streuobstwiesen.py"
+echo "  uv run process_streuobstwiesen.py"
 echo ""
 echo "For cron job setup, see setup_cron.sh"

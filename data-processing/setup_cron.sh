@@ -6,8 +6,13 @@
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROCESS_SCRIPT="$SCRIPT_DIR/process_streuobstwiesen.py"
 LAENDER_STATS_SCRIPT="$SCRIPT_DIR/process_laender_stats.py"
-VENV_DIR="$SCRIPT_DIR/venv"
+VENV_PYTHON="$SCRIPT_DIR/.venv/bin/python"
 LOG_FILE="$SCRIPT_DIR/cron.log"
+
+if [ ! -x "$VENV_PYTHON" ]; then
+    echo "❌ $VENV_PYTHON not found. Run ./setup.sh or 'uv sync --locked' first."
+    exit 1
+fi
 
 # Create wrapper script for cron
 cat > "$SCRIPT_DIR/run_processing.sh" << EOF
@@ -19,18 +24,15 @@ export PATH="/usr/local/bin:/usr/bin:/bin:\$PATH"
 # Change to script directory
 cd "$SCRIPT_DIR"
 
-# Activate virtual environment
-source "$VENV_DIR/bin/activate"
-
-# Run processing with logging
+# Run processing with logging (uses the uv environment directly)
 echo "\$(date): Starting Streuobstwiesen data processing" >> "$LOG_FILE"
-python3 "$PROCESS_SCRIPT" >> "$LOG_FILE" 2>&1
+"$VENV_PYTHON" "$PROCESS_SCRIPT" >> "$LOG_FILE" 2>&1
 EXIT_CODE=\$?
 
 if [ \$EXIT_CODE -eq 0 ]; then
     echo "\$(date): Processing completed successfully" >> "$LOG_FILE"
     echo "\$(date): Starting Bundesland statistics" >> "$LOG_FILE"
-    python3 "$LAENDER_STATS_SCRIPT" >> "$LOG_FILE" 2>&1
+    "$VENV_PYTHON" "$LAENDER_STATS_SCRIPT" >> "$LOG_FILE" 2>&1
     LAENDER_EXIT=\$?
     if [ \$LAENDER_EXIT -eq 0 ]; then
         echo "\$(date): Bundesland statistics completed successfully" >> "$LOG_FILE"
@@ -40,9 +42,6 @@ if [ \$EXIT_CODE -eq 0 ]; then
 else
     echo "\$(date): Processing failed with exit code \$EXIT_CODE" >> "$LOG_FILE"
 fi
-
-# Deactivate virtual environment
-deactivate
 
 exit \$EXIT_CODE
 EOF

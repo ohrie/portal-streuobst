@@ -7,8 +7,7 @@ Die Liste wird auf der Karte (/karte) in der Seitenleiste angezeigt und ist
 bewusst hart kodiert. Dieses Skript läuft nicht in der Pipeline, sondern wird
 bei Bedarf manuell ausgeführt und schreibt die Datei neu:
 
-    source venv/bin/activate
-    python find_best_mapped_orchards.py
+    uv run find_best_mapped_orchards.py
 
 Liest:
   - output/all_streuobstwiesen.geojson  (Flächen + Bäume aus der Pipeline)
